@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบบริหารจัดการงานและติดตามสถานะ — กทม.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            bma: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c5dfa',
+              700: '#6c4cf6',
+              800: '#5b3ce0',
+              900: '#4c1d95',
+            },
+            orchid: {
+              50: '#fdf4ff',
+              500: '#df59e6',
+              600: '#c026d3',
+            },
+            mint: {
+              50: '#ecfdf5',
+              500: '#34d399',
+              600: '#1db954',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      background-color: #f4f5fa;
+      color: #1e1b3a;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7f6aff] to-[#684cf6] text-white flex items-center justify-center shadow-md shadow-bma-600/25 shrink-0">
+            <i data-lucide="building-2" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">ระบบบริหารจัดการงาน กทม.</h1>
+            <p class="text-xs text-slate-500 truncate">ติดตามสถานะ ขั้นตอน และแจ้งเตือนกำหนดส่งงาน</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-1 bg-[#f0eff8] p-1 rounded-xl order-3 lg:order-2 w-full lg:w-auto overflow-x-auto">
+          <button id="nav-dashboard" type="button" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>แดชบอร์ด &amp; แจ้งเตือน</span>
+          </button>
+          <button id="nav-tasks" type="button" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+            <i data-lucide="list-checks" class="w-4 h-4"></i>
+            <span>รายการงานทั้งหมด</span>
+            <span id="nav-task-count" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700">21</span>
+          </button>
+          <button id="nav-timeline" type="button" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+            <span>ไทม์ไลน์กำหนดส่ง</span>
+          </button>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 order-2 lg:order-3">
+          <button id="btn-alerts-bell" type="button" title="ศูนย์แจ้งเตือน" class="relative p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="bell-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button id="btn-add-task" type="button" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#7f6aff] to-[#684cf6] hover:from-[#6c4cf6] hover:to-[#5b3ce0] text-white text-sm font-semibold shadow-md shadow-bma-600/20 transition-all">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">เพิ่มงานใหม่</span>
+            <span class="sm:hidden">เพิ่มงาน</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- VIEW 1: DASHBOARD & ALERTS -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl bg-gradient-to-br from-[#7f6aff] to-[#684cf6] text-white p-4 shadow-lg shadow-bma-600/20">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-white/85">ภารกิจทั้งหมด</span>
+            <span class="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center">
+              <i data-lucide="briefcase" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-total" class="text-2xl sm:text-3xl font-bold text-white">0</span>
+            <span class="text-xs text-white/80">รายการ</span>
+          </div>
+          <div id="kpi-avg-progress" class="mt-1 text-xs text-white/90 font-medium">ความคืบหน้าเฉลี่ย 0%</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-[#df59e6] to-[#ba3ae0] text-white p-4 shadow-lg shadow-fuchsia-500/20">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-white/85">กำลังดำเนินการ</span>
+            <span class="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center">
+              <i data-lucide="loader-2" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-in-progress" class="text-2xl sm:text-3xl font-bold text-white">0</span>
+            <span class="text-xs text-white/80">รายการ</span>
+          </div>
+          <div id="kpi-review-sub" class="mt-1 text-xs text-white/90">รอตรวจสอบ 0 รายการ</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-[#48d57a] to-[#1db954] text-white p-4 shadow-lg shadow-emerald-500/20">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-white/85">เสร็จสิ้นแล้ว</span>
+            <span class="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-completed" class="text-2xl sm:text-3xl font-bold text-white">0</span>
+            <span class="text-xs text-white/80">รายการ</span>
+          </div>
+          <div id="kpi-completed-pct" class="mt-1 text-xs text-white/90">คิดเป็น 0% ของทั้งหมด</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-200/80 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-rose-600">แจ้งเตือนเร่งด่วน</span>
+            <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-alerts" class="text-2xl sm:text-3xl font-bold text-rose-600">0</span>
+            <span class="text-xs text-rose-500">รายการ</span>
+          </div>
+          <div id="kpi-alerts-sub" class="mt-1 text-xs text-rose-500">เลยกำหนด / ใกล้ครบกำหนด / ล่าช้า</div>
+        </div>
+      </div>
+
+      <!-- Alert Center + Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Alert Center -->
+        <div id="alert-center-panel" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+              <h2 class="font-bold text-slate-900 text-sm sm:text-base">ศูนย์แจ้งเตือนและงานที่ต้องติดตาม</h2>
+            </div>
+            <span id="alert-count-pill" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-rose-100 text-rose-700">0</span>
+          </div>
+          <div id="alert-list" class="p-4 space-y-3 overflow-y-auto max-h-[380px] custom-scrollbar flex-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base mb-3">สัดส่วนสถานะงาน</h2>
+            <div class="relative h-64 flex-1">
+              <canvas id="statusChart"></canvas>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base mb-3">งานแยกตามหมวดหมู่</h2>
+            <div class="relative h-64 flex-1">
+              <canvas id="categoryChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent / Priority Tasks Quick Access -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base">ภาพรวมความคืบหน้างานสำคัญ</h2>
+            <p class="text-xs text-slate-500">คลิกที่รายการเพื่อแก้ไขรายละเอียด ปรับสถานะ หรืออัปเดตขั้นตอนงาน</p>
+          </div>
+          <button id="btn-view-all-tasks" type="button" class="text-xs font-semibold text-bma-700 hover:text-bma-800 flex items-center gap-1">
+            <span>ดูทั้งหมด</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div id="dashboard-highlights" class="divide-y divide-slate-100">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ALL TASKS (LIST & KANBAN) -->
+    <section id="view-tasks" class="hidden space-y-5">
+      <!-- Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" placeholder="ค้นหาชื่องาน, รายละเอียด, หัวข้อย่อย หรือขั้นตอน..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-bma-500/30 focus:border-bma-600" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-category" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-bma-500/30">
+              <option value="all">ทุกหมวดหมู่</option>
+            </select>
+            <select id="filter-status" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-bma-500/30">
+              <option value="all">ทุกสถานะ</option>
+              <option value="pending">รอดำเนินการ</option>
+              <option value="in_progress">กำลังดำเนินการ</option>
+              <option value="review">รอตรวจสอบ/อนุมัติ</option>
+              <option value="delayed">ล่าช้า/ติดขัด</option>
+              <option value="completed">เสร็จสิ้น</option>
+            </select>
+            <select id="filter-special" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-bma-500/30">
+              <option value="all">ทุกรูปแบบเวลา</option>
+              <option value="timed">เฉพาะงานที่มีกำหนดเวลา</option>
+              <option value="ongoing">งานประจำ / ไม่มีกำหนดเวลา</option>
+              <option value="alert">เฉพาะงานแจ้งเตือนเร่งด่วน</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span>แสดง <strong id="filtered-count" class="text-slate-900">0</strong> รายการ</span>
+            <button id="btn-clear-filters" type="button" class="hidden text-bma-700 hover:underline font-medium">ล้างตัวกรอง</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1">
+              <button id="mode-list" type="button" class="view-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1">
+                <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                <span>รายการ</span>
+              </button>
+              <button id="mode-kanban" type="button" class="view-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1">
+                <i data-lucide="kanban" class="w-3.5 h-3.5"></i>
+                <span>บอร์ดสถานะ</span>
+              </button>
+            </div>
+            <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+            <button id="btn-manage-categories" type="button" title="เพิ่ม แก้ไข หรือลบหมวดหมู่" class="px-2.5 py-1.5 rounded-lg border border-bma-200 bg-bma-50/70 hover:bg-bma-100 text-xs font-semibold text-bma-800 flex items-center gap-1">
+              <i data-lucide="tags" class="w-3.5 h-3.5"></i>
+              <span>จัดการหมวดหมู่</span>
+            </button>
+            <button id="btn-export-json" type="button" title="ส่งออกข้อมูล JSON" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">ส่งออก</span>
+            </button>
+            <label title="นำเข้าข้อมูล JSON" class="cursor-pointer px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">นำเข้า</span>
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="btn-reset-data" type="button" title="รีเซ็ตกลับเป็น 21 งานเริ่มต้น" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-medium text-slate-600 flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">รีเซ็ต</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- List Container -->
+      <div id="tasks-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Kanban Container -->
+      <div id="tasks-kanban-container" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-start">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: TIMELINE -->
+    <section id="view-timeline" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">ไทม์ไลน์งานที่มีระยะเวลาการทำงาน</h2>
+            <p class="text-xs text-slate-500">เรียงลำดับตามวันครบกำหนด (Due Date) เพื่อติดตามกำหนดการสำคัญ</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-medium">เลยกำหนด</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-medium">ภายใน 7 วัน</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bma-50 text-bma-700 font-medium">ตามแผน</span>
+          </div>
+        </div>
+        <div id="timeline-container" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TASK DETAIL / EDIT / CREATE MODAL -->
+  <div id="task-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="modal-badge-id" class="px-2 py-0.5 rounded-lg bg-bma-100 text-bma-800 text-xs font-bold shrink-0">#1</span>
+          <h3 id="modal-title-heading" class="font-bold text-slate-900 text-base truncate">รายละเอียดงาน</h3>
+        </div>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="task-form" class="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
+        <input type="hidden" id="field-id" />
+
+        <!-- Task Name -->
+        <div>
+          <label for="field-title" class="block text-xs font-semibold text-slate-700 mb-1">ชื่องาน / โครงการ <span class="text-rose-500">*</span></label>
+          <input id="field-title" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bma-500/30 focus:border-bma-600" placeholder="ระบุชื่องาน..." />
+        </div>
+
+        <!-- Category, Status, Priority -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="field-category" class="block text-xs font-semibold text-slate-700">หมวดหมู่</label>
+              <button id="btn-open-cat-from-task" type="button" class="text-[11px] font-semibold text-bma-700 hover:underline">จัดการหมวดหมู่</button>
+            </div>
+            <select id="field-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-bma-500/30">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label for="field-status" class="block text-xs font-semibold text-slate-700 mb-1">สถานะงาน</label>
+            <select id="field-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-bma-500/30">
+              <option value="pending">รอดำเนินการ</option>
+              <option value="in_progress">กำลังดำเนินการ</option>
+              <option value="review">รอตรวจสอบ/อนุมัติ</option>
+              <option value="delayed">ล่าช้า/ติดขัด</option>
+              <option value="completed">เสร็จสิ้น</option>
+            </select>
+          </div>
+          <div>
+            <label for="field-priority" class="block text-xs font-semibold text-slate-700 mb-1">ความสำคัญ</label>
+            <select id="field-priority" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-bma-500/30">
+              <option value="high">สูง (เร่งด่วน)</option>
+              <option value="medium">ปานกลาง</option>
+              <option value="low">ต่ำ</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Timeline Toggle & Dates -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="field-has-timeline" type="checkbox" class="w-4 h-4 rounded text-bma-700 focus:ring-bma-500" />
+              <span class="text-xs font-semibold text-slate-800">งานนี้มีกำหนดระยะเวลาการทำงาน (Start - Due Date)</span>
+            </label>
+          </div>
+          <div id="timeline-inputs" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="field-start-date" class="block text-xs font-medium text-slate-600 mb-1">วันที่เริ่มต้น</label>
+              <input id="field-start-date" type="date" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label for="field-due-date" class="block text-xs font-medium text-slate-600 mb-1">วันครบกำหนด (ใช้แจ้งเตือน)</label>
+              <input id="field-due-date" type="date" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label for="field-description" class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดงาน / หมายเหตุ</label>
+          <textarea id="field-description" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bma-500/30 focus:border-bma-600" placeholder="บันทึกรายละเอียด ขอบเขตงาน หรือผู้ประสานงาน..."></textarea>
+        </div>
+
+        <!-- Sub-items -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700">หัวข้อย่อย / ระบบย่อยที่เกี่ยวข้อง</label>
+            <button id="btn-add-subitem" type="button" class="text-xs font-semibold text-bma-700 hover:text-bma-800 flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>เพิ่มหัวข้อย่อย</span>
+            </button>
+          </div>
+          <div id="modal-subitems-list" class="space-y-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Workflow Steps -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <label class="text-xs font-semibold text-slate-700">ขั้นตอนการดำเนินงาน (Workflow Steps)</label>
+              <span id="modal-step-progress" class="ml-2 text-xs font-semibold text-bma-700">0/0 เสร็จสิ้น</span>
+            </div>
+            <button id="btn-add-step" type="button" class="text-xs font-semibold text-bma-700 hover:text-bma-800 flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>เพิ่มขั้นตอน</span>
+            </button>
+          </div>
+          <div id="modal-steps-list" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </form>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <button id="btn-delete-task" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 flex items-center gap-1.5 transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>ลบงานนี้</span>
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="btn-cancel-modal" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700">ยกเลิก</button>
+          <button id="btn-save-task" type="submit" form="task-form" class="px-5 py-2 rounded-xl bg-bma-700 hover:bg-bma-800 text-white text-xs sm:text-sm font-semibold shadow-sm">บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORY MANAGEMENT MODAL -->
+  <div id="category-modal" class="hidden fixed inset-0 z-[55] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-bma-100 text-bma-700 flex items-center justify-center">
+            <i data-lucide="tags" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">จัดการหมวดหมู่งาน</h3>
+            <p class="text-[11px] text-slate-500">เพิ่ม แก้ไขชื่อ หรือลบหมวดหมู่ (อัปเดตงานที่เกี่ยวข้องอัตโนมัติ)</p>
+          </div>
+        </div>
+        <button id="btn-close-category-modal" type="button" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+        <form id="add-category-form" class="flex gap-2">
+          <input id="new-category-input" type="text" placeholder="พิมพ์ชื่อหมวดหมู่ใหม่..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bma-500/30 focus:border-bma-600" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-bma-700 hover:bg-bma-800 text-white text-xs sm:text-sm font-semibold flex items-center gap-1 shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>เพิ่ม</span>
+          </button>
+        </form>
+
+        <div id="category-manager-list" class="space-y-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button id="btn-done-category-modal" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold">เสร็จสิ้น</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (replaces window.confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirm-title" class="font-bold text-slate-900 text-sm">ยืนยันการดำเนินการ</h4>
+          <p id="confirm-message" class="text-xs text-slate-600 mt-1">คุณแน่ใจหรือไม่?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">ยกเลิก</button>
+        <button id="btn-confirm-ok" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[70] bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all">
+    <i data-lucide="check-circle" class="w-4 h-4 text-bma-400"></i>
+    <span id="toast-message">บันทึกเรียบร้อย</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'bma_task_manager_v1';
+      const CAT_STORAGE_KEY = 'bma_categories_v1';
+
+      const DEFAULT_CATEGORIES = [
+        'โครงการ/จัดซื้อจัดจ้าง',
+        'ตัวชี้วัด/KPI',
+        'ระบบสารสนเทศ/สภา กทม.',
+        'ระบบสารสนเทศ/โครงสร้างพื้นฐาน',
+        'ความปลอดภัยไซเบอร์',
+        'นวัตกรรม/ยุทธศาสตร์',
+        'บริการประชาชน/ร้องเรียน',
+        'ประชาสัมพันธ์/สื่อสาร',
+        'สนับสนุน/บำรุงรักษา',
+        'บริหารทั่วไป/ประสานงาน'
+      ];
+
+      // Helper: relative date from today (YYYY-MM-DD)
+      function addDays(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        return d.toISOString().slice(0, 10);
+      }
+
+      const DEFAULT_TASKS = [
+        {
+          id: 1,
+          title: '1. โครงการจ้างบำรุงรักษาเว็บไซต์สภาฯ ปีงบประมาณ พ.ศ. 2570',
+          category: 'โครงการ/จัดซื้อจัดจ้าง',
+          status: 'in_progress',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-30),
+          dueDate: addDays(5),
+          description: 'จัดทำขอบเขตของงาน (TOR) ราคากลาง และดำเนินการจัดซื้อจัดจ้างบำรุงรักษาเว็บไซต์สภากรุงเทพมหานคร ประจำปีงบประมาณ พ.ศ. 2570',
+          subItems: ['จัดทำร่าง TOR และราคากลาง', 'ตรวจรับงานงวดรายเดือน/ไตรมาส'],
+          steps: [
+            { id: 's1', title: 'สำรวจความต้องการและจัดทำร่าง TOR', done: true },
+            { id: 's2', title: 'เสนอขออนุมัติหลักการและงบประมาณ', done: true },
+            { id: 's3', title: 'ประกาศจัดซื้อจัดจ้าง / คัดเลือกผู้รับจ้าง', done: false },
+            { id: 's4', title: 'ลงนามสัญญาและเริ่มการบำรุงรักษา', done: false }
+          ]
+        },
+        {
+          id: 2,
+          title: '2. โครงการเช่า Tablet ประชุมงบฯ ปีงบประมาณ พ.ศ. 2571',
+          category: 'โครงการ/จัดซื้อจัดจ้าง',
+          status: 'pending',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(0),
+          dueDate: addDays(45),
+          description: 'เตรียมแผนจัดหา/เช่าเครื่อง Tablet สำหรับใช้ในการประชุมพิจารณางบประมาณ ปีงบประมาณ พ.ศ. 2571',
+          subItems: ['กำหนดคุณลักษณะเฉพาะ (Spec)', 'จัดทำคำของบประมาณปี 2571'],
+          steps: [
+            { id: 's1', title: 'ประเมินจำนวนเครื่องและสเปกขั้นต่ำ', done: true },
+            { id: 's2', title: 'สืบราคาเช่าและจัดทำเอกสารคำของบประมาณ', done: false },
+            { id: 's3', title: 'เสนอผู้บริหารพิจารณาเห็นชอบ', done: false },
+            { id: 's4', title: 'จัดซื้อจัดจ้างและตรวจรับส่งมอบ', done: false }
+          ]
+        },
+        {
+          id: 3,
+          title: '3. งานประชาสัมพันธ์ เว็บไซต์ และสื่อสังคมออนไลน์',
+          category: 'ประชาสัมพันธ์/สื่อสาร',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'อัปเดตข่าวสาร ภารกิจผู้บริหาร และกิจกรรมสภาฯ บนเว็บไซต์หลักและช่องทาง Social Media อย่างต่อเนื่อง',
+          subItems: ['อัปเดตหน้าเว็บไซต์สภาฯ', 'เผยแพร่สื่อ Infographic / Social Media'],
+          steps: [
+            { id: 's1', title: 'รวบรวมข้อมูลข่าวสารและภาพกิจกรรม', done: true },
+            { id: 's2', title: 'ออกแบบสื่อและตรวจสอบความถูกต้อง', done: true },
+            { id: 's3', title: 'เผยแพร่บนเว็บไซต์และสื่อสังคมออนไลน์', done: false }
+          ]
+        },
+        {
+          id: 4,
+          title: '4. ตัวชี้วัด KR 31204 - Traffy Fondue',
+          category: 'ตัวชี้วัด/KPI',
+          status: 'in_progress',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-45),
+          dueDate: addDays(-2),
+          description: 'ติดตามอัตราการแก้ไขเรื่องร้องเรียนผ่านระบบ Traffy Fondue ให้เป็นไปตามค่าเป้าหมายตัวชี้วัด KR 31204',
+          subItems: ['ตรวจสอบเรื่องค้างดำเนินการ', 'สรุปรายงานผลรายเดือน'],
+          steps: [
+            { id: 's1', title: 'ดึงข้อมูลสถิติการรับเรื่องและปิดงาน', done: true },
+            { id: 's2', title: 'ประสานหน่วยงานเร่งรัดเรื่องค้าง', done: true },
+            { id: 's3', title: 'จัดทำรายงานผล KR 31204 ส่งผู้รับผิดชอบ', done: false }
+          ]
+        },
+        {
+          id: 5,
+          title: '5. ตัวชี้วัด KR 32101 - High Value Dataset',
+          category: 'ตัวชี้วัด/KPI',
+          status: 'review',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-20),
+          dueDate: addDays(12),
+          description: 'จัดเตรียมและเผยแพร่ชุดข้อมูลเปิดมูลค่าสูง (High Value Dataset) ตามมาตรฐาน Open Data ของ กทม.',
+          subItems: ['คัดเลือกชุดข้อมูลและจัดทำ Metadata', 'อัปโหลดเข้าสู่ระบบ Open Data'],
+          steps: [
+            { id: 's1', title: 'สำรวจและคัดเลือกชุดข้อมูลมูลค่าสูง', done: true },
+            { id: 's2', title: 'ทำความสะอาดข้อมูล (Data Cleansing) เป็น CSV/JSON', done: true },
+            { id: 's3', title: 'ตรวจสอบคุณภาพข้อมูลก่อนเผยแพร่', done: true },
+            { id: 's4', title: 'เผยแพร่และยืนยันผลตามตัวชี้วัด KR 32101', done: false }
+          ]
+        },
+        {
+          id: 6,
+          title: '6. ตัวชี้วัด Productivity',
+          category: 'ตัวชี้วัด/KPI',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: true,
+          startDate: addDays(-15),
+          dueDate: addDays(25),
+          description: 'วัดผลผลิตและประสิทธิภาพการทำงานของหน่วยงานตามเกณฑ์ตัวชี้วัด Productivity ประจำปี',
+          subItems: ['เก็บข้อมูล Output/Input', 'สรุปผลเทียบค่าเป้าหมาย'],
+          steps: [
+            { id: 's1', title: 'กำหนดตัวชี้วัดย่อยและฐานข้อมูลอ้างอิง', done: true },
+            { id: 's2', title: 'รวบรวมผลการดำเนินงานรายไตรมาส', done: false },
+            { id: 's3', title: 'สรุปรายงานผล Productivity', done: false }
+          ]
+        },
+        {
+          id: 7,
+          title: '7. ตัวชี้วัด 2.3',
+          category: 'ตัวชี้วัด/KPI',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: true,
+          startDate: addDays(-10),
+          dueDate: addDays(18),
+          description: 'ติดตามเอกสารหลักฐานและผลการดำเนินงานตามเกณฑ์ตัวชี้วัด 2.3 ให้ครบถ้วนตามรอบประเมิน',
+          subItems: ['จัดเตรียมเอกสารประกอบการประเมิน (SAR)'],
+          steps: [
+            { id: 's1', title: 'ตรวจสอบเกณฑ์การให้คะแนนตัวชี้วัด 2.3', done: true },
+            { id: 's2', title: 'รวบรวมหลักฐานและเอกสารอ้างอิง', done: false },
+            { id: 's3', title: 'อัปโหลดผลเข้าระบบประเมิน', done: false }
+          ]
+        },
+        {
+          id: 8,
+          title: '8. นวัตกรรมหน่วยงาน',
+          category: 'นวัตกรรม/ยุทธศาสตร์',
+          status: 'in_progress',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-60),
+          dueDate: addDays(30),
+          description: 'พัฒนาและต่อยอดนวัตกรรมดิจิทัลของหน่วยงาน เพื่อเพิ่มประสิทธิภาพการให้บริการและงานสภาฯ',
+          subItems: ['นวัตกรรมฯ 2569', 'นวัตกรรมฯ 2570'],
+          steps: [
+            { id: 's1', title: 'สรุปผลและถอดบทเรียน นวัตกรรมฯ 2569', done: true },
+            { id: 's2', title: 'ระดมสมองออกแบบแนวคิด นวัตกรรมฯ 2570', done: true },
+            { id: 's3', title: 'พัฒนาต้นแบบ (Prototype) และทดสอบใช้งาน', done: false },
+            { id: 's4', title: 'ส่งผลงานเข้าประกวด/นำเสนอระดับ กทม.', done: false }
+          ]
+        },
+        {
+          id: 9,
+          title: '9. ประสานงาน',
+          category: 'บริหารทั่วไป/ประสานงาน',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'ประสานงานระหว่างสำนัก/สำนักงานเขต หน่วยงานภายนอก และคณะกรรมการสภากรุงเทพมหานคร',
+          subItems: ['ประสานงานประชุม', 'ประสานหนังสือราชการ'],
+          steps: [
+            { id: 's1', title: 'รับเรื่องและคัดกรองประเด็นประสานงาน', done: true },
+            { id: 's2', title: 'ติดต่อประสานหน่วยงานที่เกี่ยวข้อง', done: true },
+            { id: 's3', title: 'ติดตามผลและแจ้งกลับผู้เกี่ยวข้อง', done: false }
+          ]
+        },
+        {
+          id: 10,
+          title: '10. เรื่องร้องเรียน Traffy Fondue',
+          category: 'บริการประชาชน/ร้องเรียน',
+          status: 'in_progress',
+          priority: 'high',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'รับเรื่อง คัดแยก ส่งต่อ และติดตามการแก้ไขเรื่องร้องเรียนจากประชาชนผ่านแพลตฟอร์ม Traffy Fondue รายวัน',
+          subItems: ['ตรวจสอบเคสใหม่รายวัน', 'ติดตามเคสค้างเกินกำหนด'],
+          steps: [
+            { id: 's1', title: 'ตรวจสอบเรื่องร้องเรียนเข้าใหม่', done: true },
+            { id: 's2', title: 'ส่งต่อผู้รับผิดชอบและแนบหลักฐานการแก้ไข', done: false },
+            { id: 's3', title: 'ปิดเรื่องพร้อมภาพถ่ายและคำชี้แจง', done: false }
+          ]
+        },
+        {
+          id: 11,
+          title: '11. Webmail',
+          category: 'ระบบสารสนเทศ/โครงสร้างพื้นฐาน',
+          status: 'completed',
+          priority: 'medium',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'ดูแลบัญชีผู้ใช้งานอีเมลองค์กร กทม. (Webmail) การตั้งค่าสิทธิ์ รีเซ็ตรหัสผ่าน และการแก้ไขปัญหาการรับ-ส่งเมล',
+          subItems: ['เปิด/ปิดบัญชีผู้ใช้ใหม่', 'แก้ไขปัญหาพื้นที่เต็ม / Spam'],
+          steps: [
+            { id: 's1', title: 'ตรวจสอบสถานะระบบและโควต้าพื้นที่', done: true },
+            { id: 's2', title: 'ดำเนินการตามคำขอบัญชีผู้ใช้งาน', done: true }
+          ]
+        },
+        {
+          id: 12,
+          title: '12. ความปลอดภัยไซเบอร์ (Cyber Security)',
+          category: 'ความปลอดภัยไซเบอร์',
+          status: 'in_progress',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-25),
+          dueDate: addDays(4),
+          description: 'ยกระดับมาตรการความมั่นคงปลอดภัยไซเบอร์ของหน่วยงาน ตามมาตรฐาน พ.ร.บ. ไซเบอร์ และนโยบาย กทม.',
+          subItems: ['Multi-Factor Authentication (MFA)'],
+          steps: [
+            { id: 's1', title: 'สำรวจบัญชีผู้ใช้งานที่ต้องเปิดใช้ MFA', done: true },
+            { id: 's2', title: 'แจ้งแนวทางและช่วยผู้ใช้งานตั้งค่า MFA', done: true },
+            { id: 's3', title: 'ตรวจสอบรายงานการเปิดใช้ MFA ครบ 100%', done: false },
+            { id: 's4', title: 'เฝ้าระวังและทดสอบช่องโหว่ระบบ', done: false }
+          ]
+        },
+        {
+          id: 13,
+          title: '13. Software',
+          category: 'ระบบสารสนเทศ/โครงสร้างพื้นฐาน',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: true,
+          startDate: addDays(-40),
+          dueDate: addDays(20),
+          description: 'บริหารจัดการลิขสิทธิ์ซอฟต์แวร์มาตรฐาน การติดตั้ง และต่ออายุการใช้งานภายในหน่วยงาน',
+          subItems: ['Microsoft Office 365', 'Antivirus', 'PDF'],
+          steps: [
+            { id: 's1', title: 'สำรวจจำนวน License ที่ใช้งานจริง', done: true },
+            { id: 's2', title: 'ติดตั้งและอัปเดต Microsoft Office 365 / Antivirus / PDF', done: true },
+            { id: 's3', title: 'ตรวจสอบวันหมดอายุและวางแผนต่ออายุ', done: false }
+          ]
+        },
+        {
+          id: 14,
+          title: '14. NAS จัดเก็บข้อมูล',
+          category: 'ระบบสารสนเทศ/โครงสร้างพื้นฐาน',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'บริหารจัดการพื้นที่จัดเก็บข้อมูลส่วนกลาง (NAS) การกำหนดสิทธิ์โฟลเดอร์ และการสำรองข้อมูล (Backup)',
+          subItems: ['ตรวจสอบสุขภาพฮาร์ดดิสก์/RAID', 'กำหนดสิทธิ์การเข้าถึงตามฝ่าย'],
+          steps: [
+            { id: 's1', title: 'ตรวจเช็กสถานะ Storage และ Backup รายสัปดาห์', done: true },
+            { id: 's2', title: 'ปรับปรุงสิทธิ์การเข้าถึงไฟล์ตามคำขอ', done: false }
+          ]
+        },
+        {
+          id: 15,
+          title: '15. ระบบสารบรรณอิเล็กทรอนิกส์',
+          category: 'ระบบสารสนเทศ/โครงสร้างพื้นฐาน',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'ดูแลการใช้งานระบบสารบรรณอิเล็กทรอนิกส์ การรับ-ส่งหนังสือราชการ และแก้ไขปัญหาการใช้งานให้เจ้าหน้าที่',
+          subItems: ['บริหารจัดการสิทธิ์/ตำแหน่ง', 'แก้ไขปัญหาการแนบไฟล์/ลงนาม'],
+          steps: [
+            { id: 's1', title: 'ตรวจสอบปัญหาการใช้งานประจำวัน', done: true },
+            { id: 's2', title: 'ประสานแอดมินส่วนกลางกรณีระบบขัดข้อง', done: false }
+          ]
+        },
+        {
+          id: 16,
+          title: '16. อินเทอร์เน็ต กทม.',
+          category: 'ระบบสารสนเทศ/โครงสร้างพื้นฐาน',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'ดูแลเสถียรภาพเครือข่าย Wi-Fi และอินเทอร์เน็ต กทม. ภายในอาคารและห้องประชุม',
+          subItems: ['SPA_BMAAP', 'SPA_VIP'],
+          steps: [
+            { id: 's1', title: 'ตรวจเช็กสัญญาณ Access Point (SPA_BMAAP / SPA_VIP)', done: true },
+            { id: 's2', title: 'ประสานแก้ไขกรณีสัญญาณหลุดหรือความเร็วตก', done: false }
+          ]
+        },
+        {
+          id: 17,
+          title: '17. ระบบการติดตามผลการดำเนินการตามญัตติของสภากรุงเทพมหานคร',
+          category: 'ระบบสารสนเทศ/สภา กทม.',
+          status: 'delayed',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-35),
+          dueDate: addDays(-5),
+          description: 'พัฒนาระบบและติดตามสถานะการนำเข้าข้อมูลผลการดำเนินการตามญัตติของสภา กทม.',
+          subItems: ['ติดตามการบันทึกผลของหน่วยงาน', 'ปรับปรุงรายงานสรุปผู้บริหาร'],
+          steps: [
+            { id: 's1', title: 'ตรวจสอบความถูกต้องของข้อมูลญัตติในระบบ', done: true },
+            { id: 's2', title: 'ประสานหน่วยงานที่ยังไม่รายงานผล', done: false },
+            { id: 's3', title: 'สรุปรายงานผลการติดตามต่อสภา กทม.', done: false }
+          ]
+        },
+        {
+          id: 18,
+          title: '18. ระบบบริหารภารกิจการประชุม',
+          category: 'ระบบสารสนเทศ/สภา กทม.',
+          status: 'in_progress',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-14),
+          dueDate: addDays(6),
+          description: 'เตรียมความพร้อมระบบเอกสารการประชุม วาระการประชุม และสนับสนุนการใช้งานระหว่างการประชุมสภาฯ',
+          subItems: ['นำเข้าเอกสารวาระการประชุม', 'ทดสอบระบบก่อนวันประชุมจริง'],
+          steps: [
+            { id: 's1', title: 'รวบรวมและอัปโหลดไฟล์วาระการประชุม', done: true },
+            { id: 's2', title: 'ทดสอบการแสดงผลบน Tablet และระบบประชุม', done: true },
+            { id: 's3', title: 'Standby สนับสนุนตลอดช่วงเวลาประชุม', done: false }
+          ]
+        },
+        {
+          id: 19,
+          title: '19. งาน Support',
+          category: 'สนับสนุน/บำรุงรักษา',
+          status: 'in_progress',
+          priority: 'medium',
+          hasTimeline: false,
+          startDate: '',
+          dueDate: '',
+          description: 'ให้บริการช่วยเหลือแก้ไขปัญหาคอมพิวเตอร์ ปริ้นเตอร์ และซอฟต์แวร์ประจำวันแก่บุคลากรในหน่วยงาน',
+          subItems: ['Helpdesk หน้างานและรีโมท', 'บันทึกสถิติการให้บริการ'],
+          steps: [
+            { id: 's1', title: 'รับแจ้งปัญหาและประเมินอาการเบื้องต้น', done: true },
+            { id: 's2', title: 'ดำเนินการแก้ไขและส่งมอบคืนผู้ใช้งาน', done: false }
+          ]
+        },
+        {
+          id: 20,
+          title: '20. งานบำรุงรักษา Hardware & Software',
+          category: 'สนับสนุน/บำรุงรักษา',
+          status: 'pending',
+          priority: 'medium',
+          hasTimeline: true,
+          startDate: addDays(2),
+          dueDate: addDays(35),
+          description: 'ตรวจเช็กสภาพเครื่องคอมพิวเตอร์ อุปกรณ์ต่อพ่วง และอัปเดตแพตช์ระบบปฏิบัติการตามรอบบำรุงรักษา (PM)',
+          subItems: ['ตรวจเช็กเครื่องแม่ข่ายและลูกข่าย', 'อัปเดต Patch ความปลอดภัย'],
+          steps: [
+            { id: 's1', title: 'วางแผนรอบการบำรุงรักษา (PM Schedule)', done: true },
+            { id: 's2', title: 'ลงพื้นที่ตรวจเช็ก Hardware & Software รายเครื่อง', done: false },
+            { id: 's3', title: 'จัดทำรายงานสรุปสภาพครุภัณฑ์คอมพิวเตอร์', done: false }
+          ]
+        },
+        {
+          id: 21,
+          title: '21. Digital Roadmap',
+          category: 'นวัตกรรม/ยุทธศาสตร์',
+          status: 'in_progress',
+          priority: 'high',
+          hasTimeline: true,
+          startDate: addDays(-20),
+          dueDate: addDays(60),
+          description: 'จัดทำและขับเคลื่อนแผนแม่บทการพัฒนาดิจิทัลของหน่วยงาน (Digital Roadmap) ให้สอดคล้องกับยุทธศาสตร์ กทม.',
+          subItems: ['ทบทวนแผนงานโครงการดิจิทัล', 'จัดลำดับความสำคัญ Quick Win / Long-term'],
+          steps: [
+            { id: 's1', title: 'วิเคราะห์สถานะปัจจุบัน (As-Is) และเป้าหมาย (To-Be)', done: true },
+            { id: 's2', title: 'จัดทำร่าง Digital Roadmap ระยะ 3-5 ปี', done: false },
+            { id: 's3', title: 'นำเสนอผู้บริหารและประกาศใช้แผน', done: false }
+          ]
+        }
+      ];
+
+      // State
+      let tasks = [];
+      let categories = [];
+      let currentTab = 'dashboard';
+      let currentViewMode = 'list'; // 'list' | 'kanban'
+      let statusChartInstance = null;
+      let categoryChartInstance = null;
+      let editingSteps = [];
+      let editingSubItems = [];
+      let confirmCallback = null;
+
+      // Status & Priority Meta
+      const STATUS_META = {
+        pending: { label: 'รอดำเนินการ', badge: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-400', color: '#cbd5e1' },
+        in_progress: { label: 'กำลังดำเนินการ', badge: 'bg-bma-50 text-bma-700 border-bma-200', dot: 'bg-bma-600', color: '#7c5dfa' },
+        review: { label: 'รอตรวจสอบ/อนุมัติ', badge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200', dot: 'bg-[#df59e6]', color: '#df59e6' },
+        delayed: { label: 'ล่าช้า/ติดขัด', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', color: '#f43f5e' },
+        completed: { label: 'เสร็จสิ้น', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-[#1db954]', color: '#22c55e' }
+      };
+
+      const PRIORITY_META = {
+        high: { label: 'สูง', badge: 'bg-rose-50 text-rose-700' },
+        medium: { label: 'ปานกลาง', badge: 'bg-slate-100 text-slate-700' },
+        low: { label: 'ต่ำ', badge: 'bg-slate-50 text-slate-500' }
+      };
+
+      // Storage helpers
+      function loadCategories() {
+        try {
+          const raw = localStorage.getItem(CAT_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return [...DEFAULT_CATEGORIES];
+      }
+
+      function saveCategories() {
+        try {
+          localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify(categories));
+        } catch (e) {}
+      }
+
+      function syncCategoriesFromTasks() {
+        let changed = false;
+        tasks.forEach(t => {
+          if (t.category && !categories.includes(t.category)) {
+            categories.push(t.category);
+            changed = true;
+          }
+        });
+        if (changed) saveCategories();
+      }
+
+      function loadTasks() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_TASKS));
+      }
+
+      function saveTasks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        } catch (e) {}
+      }
+
+      // Utilities
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getStepProgress(task) {
+        const steps = task.steps || [];
+        if (steps.length === 0) return task.status === 'completed' ? 100 : 0;
+        const doneCount = steps.filter(s => s.done).length;
+        return Math.round((doneCount / steps.length) * 100);
+      }
+
+      function getDaysRemaining(dueDateStr) {
+        if (!dueDateStr) return null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const due = new Date(dueDateStr + 'T00:00:00');
+        return Math.round((due - today) / (1000 * 60 * 60 * 24));
+      }
+
+      function formatThaiDate(dateStr) {
+        if (!dateStr) return '-';
+        const d = new Date(dateStr + 'T00:00:00');
+        if (isNaN(d.getTime())) return dateStr;
+        const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+      }
+
+      function getAlertInfo(task) {
+        if (task.status === 'completed') return null;
+        const days = task.hasTimeline ? getDaysRemaining(task.dueDate) : null;
+        if (days !== null && days < 0) {
+          return {
+            type: 'overdue',
+            level: 3,
+            text: `เลยกำหนด ${Math.abs(days)} วัน`,
+            badge: 'bg-rose-100 text-rose-800 border-rose-200'
+          };
+        }
+        if (task.status === 'delayed') {
+          return {
+            type: 'delayed',
+            level: 2,
+            text: 'สถานะล่าช้า/ติดขัด',
+            badge: 'bg-rose-100 text-rose-800 border-rose-200'
+          };
+        }
+        if (days !== null && days <= 7) {
+          return {
+            type: 'due_soon',
+            level: 1,
+            text: days === 0 ? 'ครบกำหนดวันนี้' : `ครบกำหนดใน ${days} วัน`,
+            badge: 'bg-amber-100 text-amber-800 border-amber-200'
+          };
+        }
+        return null;
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-message').textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2600);
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onOk;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      // Navigation
+      function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+        document.getElementById('view-tasks').classList.toggle('hidden', tab !== 'tasks');
+        document.getElementById('view-timeline').classList.toggle('hidden', tab !== 'timeline');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isActive = btn.id === 'nav-' + tab;
+          btn.className = isActive
+            ? 'nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-white text-bma-800 shadow-xs transition-all whitespace-nowrap'
+            : 'nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all whitespace-nowrap';
+        });
+
+        renderAll();
+      }
+
+      // Render Dashboard
+      function renderDashboard() {
+        const total = tasks.length;
+        const inProgress = tasks.filter(t => t.status === 'in_progress').length;
+        const review = tasks.filter(t => t.status === 'review').length;
+        const completed = tasks.filter(t => t.status === 'completed').length;
+        const avgPct = total ? Math.round(tasks.reduce((acc, t) => acc + getStepProgress(t), 0) / total) : 0;
+
+        const alerts = tasks
+          .map(t => ({ task: t, alert: getAlertInfo(t) }))
+          .filter(item => item.alert !== null)
+          .sort((a, b) => b.alert.level - a.alert.level);
+
+        document.getElementById('kpi-total').textContent = total;
+        document.getElementById('kpi-avg-progress').textContent = `ความคืบหน้าเฉลี่ย ${avgPct}%`;
+        document.getElementById('kpi-in-progress').textContent = inProgress;
+        document.getElementById('kpi-review-sub').textContent = `รอตรวจสอบ ${review} รายการ`;
+        document.getElementById('kpi-completed').textContent = completed;
+        document.getElementById('kpi-completed-pct').textContent = `คิดเป็น ${total ? Math.round((completed / total) * 100) : 0}% ของทั้งหมด`;
+        document.getElementById('kpi-alerts').textContent = alerts.length;
+        document.getElementById('alert-count-pill').textContent = alerts.length;
+
+        const bellBadge = document.getElementById('bell-badge');
+        if (alerts.length > 0) {
+          bellBadge.textContent = alerts.length;
+          bellBadge.classList.remove('hidden');
+        } else {
+          bellBadge.classList.add('hidden');
+        }
+
+        // Alert list
+        const alertList = document.getElementById('alert-list');
+        if (alerts.length === 0) {
+          alertList.innerHTML = `
+            <div class="text-center py-10 text-slate-400 text-sm">
+              <i data-lucide="check-circle-2" class="w-10 h-10 mx-auto mb-2 text-bma-500"></i>
+              <p class="font-medium text-slate-600">ไม่มีงานค้างหรือใกล้ครบกำหนดเร่งด่วน</p>
+              <p class="text-xs mt-1">ภารกิจทั้งหมดดำเนินไปตามแผน</p>
+            </div>`;
+        } else {
+          alertList.innerHTML = alerts.map(({ task, alert }) => `
+            <div class="p-3 rounded-xl border border-slate-200 hover:border-rose-300 bg-slate-50/60 hover:bg-white transition-all flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 text-[11px] font-bold rounded-full border ${alert.badge}">${escapeHtml(alert.text)}</span>
+                  <span class="text-[11px] text-slate-500">${escapeHtml(task.category)}</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-900 line-clamp-1">${escapeHtml(task.title)}</p>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  ${task.hasTimeline && task.dueDate ? 'กำหนดส่ง: ' + formatThaiDate(task.dueDate) : 'ไม่มีกำหนดวันส่ง'} · คืบหน้า ${getStepProgress(task)}%
+                </p>
+              </div>
+              <button type="button" data-open-task="${task.id}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-bma-500 text-xs font-semibold text-bma-700">
+                จัดการ
+              </button>
+            </div>
+          `).join('');
+        }
+
+        // Charts
+        renderCharts();
+
+        // Highlights (High priority or recently active)
+        const highlights = [...tasks]
+          .sort((a, b) => {
+            const pOrder = { high: 0, medium: 1, low: 2 };
+            if (a.status === 'completed' && b.status !== 'completed') return 1;
+            if (b.status === 'completed' && a.status !== 'completed') return -1;
+            return (pOrder[a.priority] ?? 1) - (pOrder[b.priority] ?? 1);
+          })
+          .slice(0, 6);
+
+        const hlContainer = document.getElementById('dashboard-highlights');
+        hlContainer.innerHTML = highlights.map(task => {
+          const pct = getStepProgress(task);
+          const st = STATUS_META[task.status] || STATUS_META.pending;
+          const al = getAlertInfo(task);
+          return `
+            <div data-open-task="${task.id}" class="px-5 py-3.5 hover:bg-slate-50 cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(task.title)}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full border ${st.badge}">${st.label}</span>
+                  ${al ? `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full border ${al.badge}">${al.text}</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-1">${escapeHtml(task.description)}</p>
+              </div>
+              <div class="flex items-center gap-3 sm:w-48 shrink-0">
+                <div class="flex-1 bg-bma-100/80 h-2 rounded-full overflow-hidden">
+                  <div class="h-full bg-bma-600 rounded-full transition-all" style="width:${pct}%"></div>
+                </div>
+                <span class="text-xs font-bold text-slate-700 w-9 text-right">${pct}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderCharts() {
+        const statusKeys = ['pending', 'in_progress', 'review', 'delayed', 'completed'];
+        const statusCounts = statusKeys.map(k => tasks.filter(t => t.status === k).length);
+        const statusLabels = statusKeys.map(k => STATUS_META[k].label);
+        const statusColors = statusKeys.map(k => STATUS_META[k].color);
+
+        const ctx1 = document.getElementById('statusChart');
+        if (statusChartInstance) statusChartInstance.destroy();
+        statusChartInstance = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: statusLabels,
+            datasets: [{
+              data: statusCounts,
+              backgroundColor: statusColors,
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 12, padding: 12, font: { family: "'Noto Sans Thai', sans-serif", size: 11 } }
+              }
+            }
+          }
+        });
+
+        // Category counts
+        const catMap = {};
+        tasks.forEach(t => {
+          catMap[t.category] = (catMap[t.category] || 0) + 1;
+        });
+        const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+
+        const ctx2 = document.getElementById('categoryChart');
+        if (categoryChartInstance) categoryChartInstance.destroy();
+        categoryChartInstance = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: catEntries.map(e => e[0].length > 18 ? e[0].slice(0, 18) + '…' : e[0]),
+            datasets: [{
+              label: 'จำนวนงาน',
+              data: catEntries.map(e => e[1]),
+              backgroundColor: '#7c5dfa',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: { stepSize: 1, font: { size: 11 } },
+                grid: { color: '#f1f5f9' }
+              },
+              y: {
+                ticks: { font: { family: "'Noto Sans Thai', sans-serif", size: 11 } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      // Filter & Render Tasks View
+      function populateCategoryFilter() {
+        const select = document.getElementById('filter-category');
+        const current = select.value;
+        const cats = [...new Set([...categories, ...tasks.map(t => t.category)])];
+        select.innerHTML = '<option value="all">ทุกหมวดหมู่</option>' +
+          cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if (cats.includes(current)) select.value = current;
+      }
+
+      function populateTaskCategorySelect(selectedCat) {
+        const select = document.getElementById('field-category');
+        const cats = [...new Set([...categories, ...(selectedCat ? [selectedCat] : [])])];
+        select.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if (selectedCat && cats.includes(selectedCat)) {
+          select.value = selectedCat;
+        } else if (cats.length > 0) {
+          select.value = cats[0];
+        }
+      }
+
+      function getFilteredTasks() {
+        const q = document.getElementById('search-input').value.trim().toLowerCase();
+        const cat = document.getElementById('filter-category').value;
+        const st = document.getElementById('filter-status').value;
+        const sp = document.getElementById('filter-special').value;
+
+        return tasks.filter(t => {
+          if (cat !== 'all' && t.category !== cat) return false;
+          if (st !== 'all' && t.status !== st) return false;
+          if (sp === 'timed' && !t.hasTimeline) return false;
+          if (sp === 'ongoing' && t.hasTimeline) return false;
+          if (sp === 'alert' && !getAlertInfo(t)) return false;
+
+          if (q) {
+            const hay = [
+              t.title,
+              t.description,
+              t.category,
+              ...(t.subItems || []),
+              ...(t.steps || []).map(s => s.title)
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderTasksView() {
+        populateCategoryFilter();
+        const filtered = getFilteredTasks();
+        document.getElementById('filtered-count').textContent = filtered.length;
+        document.getElementById('nav-task-count').textContent = tasks.length;
+
+        const hasActiveFilter =
+          document.getElementById('search-input').value.trim() !== '' ||
+          document.getElementById('filter-category').value !== 'all' ||
+          document.getElementById('filter-status').value !== 'all' ||
+          document.getElementById('filter-special').value !== 'all';
+        document.getElementById('btn-clear-filters').classList.toggle('hidden', !hasActiveFilter);
+
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+          const active = btn.id === 'mode-' + currentViewMode;
+          btn.className = active
+            ? 'view-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-bma-800 shadow-xs flex items-center gap-1'
+            : 'view-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1';
+        });
+
+        const listEl = document.getElementById('tasks-list-container');
+        const kanbanEl = document.getElementById('tasks-kanban-container');
+
+        if (currentViewMode === 'list') {
+          listEl.classList.remove('hidden');
+          kanbanEl.classList.add('hidden');
+          if (filtered.length === 0) {
+            listEl.innerHTML = `
+              <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400">
+                <i data-lucide="search-x" class="w-10 h-10 mx-auto mb-2"></i>
+                <p class="text-sm font-medium text-slate-600">ไม่พบรายการงานที่ตรงกับเงื่อนไข</p>
+              </div>`;
+          } else {
+            listEl.innerHTML = filtered.map(task => renderTaskCard(task)).join('');
+          }
+        } else {
+          listEl.classList.add('hidden');
+          kanbanEl.classList.remove('hidden');
+          const cols = ['pending', 'in_progress', 'review', 'delayed', 'completed'];
+          kanbanEl.innerHTML = cols.map(colKey => {
+            const meta = STATUS_META[colKey];
+            const colTasks = filtered.filter(t => t.status === colKey);
+            return `
+              <div class="bg-slate-100/80 rounded-2xl p-3 border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between px-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${meta.dot}"></span>
+                    <span class="text-xs font-bold text-slate-800">${meta.label}</span>
+                  </div>
+                  <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-white text-slate-600 border border-slate-200">${colTasks.length}</span>
+                </div>
+                <div class="space-y-2.5">
+                  ${colTasks.length === 0
+                    ? '<p class="text-xs text-slate-400 text-center py-6">ไม่มีงานในสถานะนี้</p>'
+                    : colTasks.map(t => renderKanbanCard(t)).join('')}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderTaskCard(task) {
+        const st = STATUS_META[task.status] || STATUS_META.pending;
+        const pr = PRIORITY_META[task.priority] || PRIORITY_META.medium;
+        const pct = getStepProgress(task);
+        const al = getAlertInfo(task);
+        const doneSteps = (task.steps || []).filter(s => s.done).length;
+        const totalSteps = (task.steps || []).length;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 hover:border-bma-400 shadow-sm hover:shadow-md transition-all p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-700">${escapeHtml(task.category)}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full border ${st.badge}">${st.label}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-medium rounded-full ${pr.badge}">สำคัญ: ${pr.label}</span>
+                  ${al ? `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full border ${al.badge}">${al.text}</span>` : ''}
+                </div>
+              </div>
+
+              <h3 data-open-task="${task.id}" class="text-sm sm:text-base font-bold text-slate-900 hover:text-bma-700 cursor-pointer leading-snug">
+                ${escapeHtml(task.title)}
+              </h3>
+              <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(task.description)}</p>
+
+              ${(task.subItems && task.subItems.length > 0) ? `
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  ${task.subItems.map(sub => `<span class="px-2 py-0.5 rounded-md bg-bma-50/70 text-bma-800 border border-bma-100 text-[11px] font-medium">${escapeHtml(sub)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              <!-- Progress -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-500 font-medium">ขั้นตอนงาน (${doneSteps}/${totalSteps})</span>
+                  <span class="font-bold text-bma-700">${pct}%</span>
+                </div>
+                <div class="w-full bg-bma-100/80 h-2 rounded-full overflow-hidden">
+                  <div class="h-full bg-bma-600 rounded-full transition-all" style="width:${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-slate-500 flex items-center gap-1">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                  ${task.hasTimeline && task.dueDate ? `กำหนดส่ง: <strong class="text-slate-700">${formatThaiDate(task.dueDate)}</strong>` : 'งานประจำ / ไม่มีกำหนดเวลา'}
+                </span>
+                <button type="button" data-open-task="${task.id}" class="px-3 py-1.5 rounded-lg bg-bma-50 hover:bg-bma-100 text-bma-800 font-semibold transition-colors">
+                  แก้ไข / ขั้นตอน
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderKanbanCard(task) {
+        const pct = getStepProgress(task);
+        const al = getAlertInfo(task);
+        return `
+          <div data-open-task="${task.id}" class="bg-white rounded-xl border border-slate-200 hover:border-bma-500 p-3 shadow-xs cursor-pointer transition-all space-y-2">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(task.category)}</span>
+              ${al ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${al.badge}">${al.text}</span>` : ''}
+            </div>
+            <p class="text-xs font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(task.title)}</p>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 bg-bma-100/80 h-1.5 rounded-full overflow-hidden">
+                <div class="h-full bg-bma-600 rounded-full" style="width:${pct}%"></div>
+              </div>
+              <span class="text-[10px] font-bold text-slate-600">${pct}%</span>
+            </div>
+            ${task.hasTimeline && task.dueDate ? `<p class="text-[10px] text-slate-500">ส่ง: ${formatThaiDate(task.dueDate)}</p>` : ''}
+          </div>
+        `;
+      }
+
+      // Render Timeline View
+      function renderTimelineView() {
+        const timedTasks = tasks
+          .filter(t => t.hasTimeline && t.dueDate)
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+        const container = document.getElementById('timeline-container');
+        if (timedTasks.length === 0) {
+          container.innerHTML = '<p class="text-sm text-slate-500 text-center py-8">ยังไม่มีงานที่กำหนดระยะเวลาการทำงาน</p>';
+          return;
+        }
+
+        container.innerHTML = timedTasks.map(task => {
+          const days = getDaysRemaining(task.dueDate);
+          const st = STATUS_META[task.status] || STATUS_META.pending;
+          const pct = getStepProgress(task);
+          let timeBadge = 'bg-bma-50 text-bma-700 border-bma-200';
+          let timeLabel = `เหลือ ${days} วัน`;
+          if (task.status === 'completed') {
+            timeBadge = 'bg-slate-100 text-slate-600 border-slate-200';
+            timeLabel = 'เสร็จสิ้นแล้ว';
+          } else if (days < 0) {
+            timeBadge = 'bg-rose-100 text-rose-800 border-rose-200';
+            timeLabel = `เลยกำหนด ${Math.abs(days)} วัน`;
+          } else if (days === 0) {
+            timeBadge = 'bg-rose-100 text-rose-800 border-rose-200';
+            timeLabel = 'ครบกำหนดวันนี้';
+          } else if (days <= 7) {
+            timeBadge = 'bg-amber-100 text-amber-800 border-amber-200';
+            timeLabel = `อีก ${days} วัน`;
+          }
+
+          return `
+            <div data-open-task="${task.id}" class="p-4 rounded-xl border border-slate-200 hover:border-bma-400 bg-slate-50/40 hover:bg-white cursor-pointer transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 text-xs font-bold rounded-full border ${timeBadge}">${timeLabel}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full border ${st.badge}">${st.label}</span>
+                  <span class="text-xs text-slate-500">${escapeHtml(task.category)}</span>
+                </div>
+                <p class="text-sm font-bold text-slate-900">${escapeHtml(task.title)}</p>
+                <p class="text-xs text-slate-500">
+                  เริ่ม: ${formatThaiDate(task.startDate)} · ครบกำหนด: <strong class="text-slate-700">${formatThaiDate(task.dueDate)}</strong>
+                </p>
+              </div>
+              <div class="flex items-center gap-3 sm:w-44 shrink-0">
+                <div class="flex-1 bg-slate-200 h-2 rounded-full overflow-hidden">
+                  <div class="h-full bg-bma-600 rounded-full" style="width:${pct}%"></div>
+                </div>
+                <span class="text-xs font-bold text-slate-700 w-9 text-right">${pct}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Modal Management
+      function openTaskModal(taskId) {
+        const modal = document.getElementById('task-modal');
+        const isNew = taskId === null || taskId === undefined;
+        const task = isNew
+          ? {
+              id: '',
+              title: '',
+              category: categories[0] || 'โครงการ/จัดซื้อจัดจ้าง',
+              status: 'pending',
+              priority: 'medium',
+              hasTimeline: false,
+              startDate: '',
+              dueDate: '',
+              description: '',
+              subItems: [],
+              steps: [{ id: 's1', title: 'วางแผนและเตรียมการ', done: false }]
+            }
+          : tasks.find(t => t.id === Number(taskId));
+
+        if (!task) return;
+
+        document.getElementById('field-id').value = task.id;
+        document.getElementById('field-title').value = task.title;
+        populateTaskCategorySelect(task.category);
+        document.getElementById('field-status').value = task.status;
+        document.getElementById('field-priority').value = task.priority;
+        document.getElementById('field-has-timeline').checked = !!task.hasTimeline;
+        document.getElementById('field-start-date').value = task.startDate || '';
+        document.getElementById('field-due-date').value = task.dueDate || '';
+        document.getElementById('field-description').value = task.description || '';
+
+        document.getElementById('timeline-inputs').classList.toggle('hidden', !task.hasTimeline);
+        document.getElementById('modal-badge-id').textContent = isNew ? 'ใหม่' : `#${task.id}`;
+        document.getElementById('modal-title-heading').textContent = isNew ? 'เพิ่มงานใหม่' : 'แก้ไขรายละเอียดและขั้นตอนงาน';
+        document.getElementById('btn-delete-task').classList.toggle('hidden', isNew);
+
+        editingSubItems = [...(task.subItems || [])];
+        editingSteps = (task.steps || []).map(s => ({ ...s }));
+
+        renderModalSubItems();
+        renderModalSteps();
+
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeTaskModal() {
+        document.getElementById('task-modal').classList.add('hidden');
+      }
+
+      function renderModalSubItems() {
+        const container = document.getElementById('modal-subitems-list');
+        if (editingSubItems.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-400 italic">ไม่มีหัวข้อย่อย (กดเพิ่มหัวข้อย่อยได้หากต้องการ)</p>';
+          return;
+        }
+        container.innerHTML = editingSubItems.map((item, idx) => `
+          <div class="flex items-center gap-2">
+            <input type="text" data-subitem-idx="${idx}" value="${escapeHtml(item)}" class="subitem-input flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-bma-500/30" placeholder="ระบุหัวข้อย่อย..." />
+            <button type="button" data-remove-subitem="${idx}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderModalSteps() {
+        const container = document.getElementById('modal-steps-list');
+        const done = editingSteps.filter(s => s.done).length;
+        document.getElementById('modal-step-progress').textContent = `${done}/${editingSteps.length} เสร็จสิ้น`;
+
+        if (editingSteps.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-400 italic">ยังไม่มีขั้นตอนงาน กด "เพิ่มขั้นตอน" ด้านบน</p>';
+          return;
+        }
+
+        container.innerHTML = editingSteps.map((step, idx) => `
+          <div class="flex items-center gap-2 p-2 rounded-xl border ${step.done ? 'bg-bma-50/50 border-bma-200' : 'bg-white border-slate-200'}">
+            <input type="checkbox" data-step-toggle="${idx}" ${step.done ? 'checked' : ''} class="w-4 h-4 rounded text-bma-700 focus:ring-bma-500 cursor-pointer shrink-0" />
+            <input type="text" data-step-title="${idx}" value="${escapeHtml(step.title)}" class="flex-1 bg-transparent text-xs sm:text-sm focus:outline-none ${step.done ? 'line-through text-slate-400' : 'text-slate-800'}" placeholder="ระบุชื่อขั้นตอน..." />
+            <button type="button" data-remove-step="${idx}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderAll() {
+        if (currentTab === 'dashboard') renderDashboard();
+        if (currentTab === 'tasks') renderTasksView();
+        if (currentTab === 'timeline') renderTimelineView();
+        document.getElementById('nav-task-count').textContent = tasks.length;
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Event Listeners
+      document.getElementById('nav-dashboard').addEventListener('click', () => switchTab('dashboard'));
+      document.getElementById('nav-tasks').addEventListener('click', () => switchTab('tasks'));
+      document.getElementById('nav-timeline').addEventListener('click', () => switchTab('timeline'));
+      document.getElementById('btn-view-all-tasks').addEventListener('click', () => switchTab('tasks'));
+
+      document.getElementById('btn-alerts-bell').addEventListener('click', () => {
+        switchTab('dashboard');
+        document.getElementById('alert-center-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      document.getElementById('btn-add-task').addEventListener('click', () => openTaskModal(null));
+      document.getElementById('btn-close-modal').addEventListener('click', closeTaskModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeTaskModal);
+
+      document.getElementById('field-has-timeline').addEventListener('change', e => {
+        document.getElementById('timeline-inputs').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // Modal dynamic subitems & steps
+      document.getElementById('btn-add-subitem').addEventListener('click', () => {
+        editingSubItems.push('');
+        renderModalSubItems();
+      });
+
+      document.getElementById('modal-subitems-list').addEventListener('input', e => {
+        const idx = e.target.getAttribute('data-subitem-idx');
+        if (idx !== null) editingSubItems[Number(idx)] = e.target.value;
+      });
+
+      document.getElementById('modal-subitems-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-remove-subitem]');
+        if (btn) {
+          editingSubItems.splice(Number(btn.getAttribute('data-remove-subitem')), 1);
+          renderModalSubItems();
+        }
+      });
+
+      document.getElementById('btn-add-step').addEventListener('click', () => {
+        editingSteps.push({ id: 's' + Date.now(), title: '', done: false });
+        renderModalSteps();
+      });
+
+      document.getElementById('modal-steps-list').addEventListener('change', e => {
+        const idx = e.target.getAttribute('data-step-toggle');
+        if (idx !== null) {
+          editingSteps[Number(idx)].done = e.target.checked;
+          renderModalSteps();
+        }
+      });
+
+      document.getElementById('modal-steps-list').addEventListener('input', e => {
+        const idx = e.target.getAttribute('data-step-title');
+        if (idx !== null) editingSteps[Number(idx)].title = e.target.value;
+      });
+
+      document.getElementById('modal-steps-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-remove-step]');
+        if (btn) {
+          editingSteps.splice(Number(btn.getAttribute('data-remove-step')), 1);
+          renderModalSteps();
+        }
+      });
+
+      // Save task
+      document.getElementById('task-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const idRaw = document.getElementById('field-id').value;
+        const title = document.getElementById('field-title').value.trim();
+        if (!title) return;
+
+        const hasTimeline = document.getElementById('field-has-timeline').checked;
+        const payload = {
+          id: idRaw ? Number(idRaw) : (tasks.length ? Math.max(...tasks.map(t => t.id)) + 1 : 1),
+          title,
+          category: document.getElementById('field-category').value,
+          status: document.getElementById('field-status').value,
+          priority: document.getElementById('field-priority').value,
+          hasTimeline,
+          startDate: hasTimeline ? document.getElementById('field-start-date').value : '',
+          dueDate: hasTimeline ? document.getElementById('field-due-date').value : '',
+          description: document.getElementById('field-description').value.trim(),
+          subItems: editingSubItems.map(s => s.trim()).filter(Boolean),
+          steps: editingSteps.filter(s => s.title.trim() !== '').map(s => ({ ...s, title: s.title.trim() }))
+        };
+
+        if (idRaw) {
+          const idx = tasks.findIndex(t => t.id === Number(idRaw));
+          if (idx !== -1) tasks[idx] = payload;
+          showToast('อัปเดตข้อมูลงานเรียบร้อยแล้ว');
+        } else {
+          tasks.unshift(payload);
+          showToast('เพิ่มงานใหม่เรียบร้อยแล้ว');
+        }
+
+        saveTasks();
+        closeTaskModal();
+        renderAll();
+      });
+
+      // Delete task
+      document.getElementById('btn-delete-task').addEventListener('click', () => {
+        const idRaw = Number(document.getElementById('field-id').value);
+        const task = tasks.find(t => t.id === idRaw);
+        if (!task) return;
+        openConfirm('ลบรายการงาน', `ต้องการลบ "${task.title}" ออกจากระบบใช่หรือไม่?`, () => {
+          tasks = tasks.filter(t => t.id !== idRaw);
+          saveTasks();
+          closeConfirm();
+          closeTaskModal();
+          renderAll();
+          showToast('ลบรายการงานแล้ว');
+        });
+      });
+
+      // Confirm modal buttons
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+      });
+
+      // Delegated click for opening tasks anywhere
+      document.addEventListener('click', e => {
+        const target = e.target.closest('[data-open-task]');
+        if (target) {
+          openTaskModal(target.getAttribute('data-open-task'));
+        }
+      });
+
+      // Filters & View Mode
+      ['search-input', 'filter-category', 'filter-status', 'filter-special'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener(id === 'search-input' ? 'input' : 'change', renderTasksView);
+      });
+
+      document.getElementById('btn-clear-filters').addEventListener('click', () => {
+        document.getElementById('search-input').value = '';
+        document.getElementById('filter-category').value = 'all';
+        document.getElementById('filter-status').value = 'all';
+        document.getElementById('filter-special').value = 'all';
+        renderTasksView();
+      });
+
+      document.getElementById('mode-list').addEventListener('click', () => {
+        currentViewMode = 'list';
+        renderTasksView();
+      });
+      document.getElementById('mode-kanban').addEventListener('click', () => {
+        currentViewMode = 'kanban';
+        renderTasksView();
+      });
+
+      // Export / Import / Reset
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bma_tasks_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('ส่งออกไฟล์ JSON เรียบร้อยแล้ว');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            if (Array.isArray(data)) {
+              tasks = data;
+              saveTasks();
+              renderAll();
+              showToast('นำเข้าข้อมูลเรียบร้อยแล้ว');
+            } else {
+              showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง');
+            }
+          } catch (err) {
+            showToast('ไม่สามารถอ่านไฟล์ JSON ได้');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Category Management Modal Logic
+      function openCategoryModal() {
+        renderCategoryManagerList();
+        document.getElementById('category-modal').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeCategoryModal() {
+        document.getElementById('category-modal').classList.add('hidden');
+        const taskModal = document.getElementById('task-modal');
+        if (!taskModal.classList.contains('hidden')) {
+          const currentSelected = document.getElementById('field-category').value;
+          populateTaskCategorySelect(currentSelected);
+        }
+        renderAll();
+      }
+
+      function renderCategoryManagerList() {
+        const container = document.getElementById('category-manager-list');
+        if (categories.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">ยังไม่มีหมวดหมู่</p>';
+          return;
+        }
+        container.innerHTML = categories.map((cat, idx) => {
+          const count = tasks.filter(t => t.category === cat).length;
+          return `
+            <div class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
+              <input type="text" data-cat-input="${idx}" value="${escapeHtml(cat)}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-bma-500/30" />
+              <span class="px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 text-[11px] font-semibold shrink-0">${count} งาน</span>
+              <button type="button" data-save-cat="${idx}" title="บันทึกชื่อหมวดหมู่" class="px-2.5 py-1.5 rounded-lg bg-bma-700 hover:bg-bma-800 text-white text-xs font-semibold shrink-0">บันทึก</button>
+              <button type="button" data-delete-cat="${idx}" title="ลบหมวดหมู่" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      document.getElementById('btn-manage-categories').addEventListener('click', openCategoryModal);
+      document.getElementById('btn-open-cat-from-task').addEventListener('click', openCategoryModal);
+      document.getElementById('btn-close-category-modal').addEventListener('click', closeCategoryModal);
+      document.getElementById('btn-done-category-modal').addEventListener('click', closeCategoryModal);
+
+      document.getElementById('add-category-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('new-category-input');
+        const name = input.value.trim();
+        if (!name) return;
+        if (categories.includes(name)) {
+          showToast('มีหมวดหมู่นี้อยู่แล้ว');
+          return;
+        }
+        categories.push(name);
+        saveCategories();
+        input.value = '';
+        renderCategoryManagerList();
+        renderAll();
+        showToast(`เพิ่มหมวดหมู่ "${name}" แล้ว`);
+      });
+
+      document.getElementById('category-manager-list').addEventListener('click', e => {
+        const saveBtn = e.target.closest('[data-save-cat]');
+        if (saveBtn) {
+          const idx = Number(saveBtn.getAttribute('data-save-cat'));
+          const oldName = categories[idx];
+          const input = document.querySelector(`[data-cat-input="${idx}"]`);
+          const newName = input ? input.value.trim() : '';
+          if (!newName) {
+            showToast('ชื่อหมวดหมู่ต้องไม่ว่างเปล่า');
+            return;
+          }
+          if (newName === oldName) {
+            showToast('ไม่มีการเปลี่ยนแปลงชื่อหมวดหมู่');
+            return;
+          }
+          if (categories.includes(newName)) {
+            showToast('มีหมวดหมู่ชื่อนี้อยู่แล้ว');
+            return;
+          }
+          categories[idx] = newName;
+          tasks.forEach(t => {
+            if (t.category === oldName) t.category = newName;
+          });
+          saveCategories();
+          saveTasks();
+          renderCategoryManagerList();
+          renderAll();
+          showToast(`เปลี่ยนชื่อหมวดหมู่เป็น "${newName}" แล้ว`);
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-cat]');
+        if (delBtn) {
+          const idx = Number(delBtn.getAttribute('data-delete-cat'));
+          const targetName = categories[idx];
+          if (categories.length <= 1) {
+            showToast('ต้องมีหมวดหมู่อย่างน้อย 1 หมวดหมู่');
+            return;
+          }
+          const affected = tasks.filter(t => t.category === targetName).length;
+          const fallbackCat = categories.find((_, i) => i !== idx);
+          const msg = affected > 0
+            ? `มี ${affected} งานอยู่ในหมวด "${targetName}" หากลบ งานเหล่านี้จะถูกย้ายไปที่ "${fallbackCat}" ยืนยันหรือไม่?`
+            : `ต้องการลบหมวดหมู่ "${targetName}" ใช่หรือไม่?`;
+          openConfirm('ลบหมวดหมู่', msg, () => {
+            categories.splice(idx, 1);
+            if (affected > 0) {
+              tasks.forEach(t => {
+                if (t.category === targetName) t.category = fallbackCat;
+              });
+              saveTasks();
+            }
+            saveCategories();
+            closeConfirm();
+            renderCategoryManagerList();
+            renderAll();
+            showToast(`ลบหมวดหมู่ "${targetName}" แล้ว`);
+          });
+        }
+      });
+
+      document.getElementById('btn-reset-data').addEventListener('click', () => {
+        openConfirm('รีเซ็ตข้อมูลเริ่มต้น', 'ข้อมูลที่แก้ไขไว้จะถูกแทนที่ด้วยรายการงานเริ่มต้น 21 รายการ ยืนยันหรือไม่?', () => {
+          tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+          categories = [...DEFAULT_CATEGORIES];
+          saveTasks();
+          saveCategories();
+          closeConfirm();
+          renderAll();
+          showToast('รีเซ็ตข้อมูลเป็น 21 งานเริ่มต้นแล้ว');
+        });
+      });
+
+      // Init
+      categories = loadCategories();
+      tasks = loadTasks();
+      syncCategoriesFromTasks();
+      switchTab('dashboard');
+    })();
+  </script>
+</body>
+</html>
